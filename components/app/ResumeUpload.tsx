@@ -47,7 +47,14 @@ function readable(fields: string[]): string {
  * carrying someone's phone number and home address out of server logs, and it
  * means the ATS score appears instantly while the slower parse runs.
  */
-export function ResumeUpload({ hasExisting }: { hasExisting: boolean }) {
+export function ResumeUpload({
+  hasExisting,
+  onDone,
+}: {
+  hasExisting: boolean;
+  /** Close whatever the upload sits in (the dialog on /app/resume). */
+  onDone?: () => void;
+}) {
   const router = useRouter();
   const [state, setState] = useState<State>({ phase: "idle" });
   const [dragging, setDragging] = useState(false);
@@ -303,13 +310,32 @@ export function ResumeUpload({ hasExisting }: { hasExisting: boolean }) {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => setState({ phase: "idle" })}
-            className="text-[0.85rem] text-ink-30 underline underline-offset-4 hover:text-ink"
-          >
-            Upload a different file
-          </button>
+          {/* The next step, at the end of the result where the reader is.
+              On a phone this is a long scroll away from "Fix it" in the score
+              card, and the result used to end with only a quiet link. */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-ink-08 pt-5">
+            {state.parsed && <BuildDraftButton label="Fix it in the builder →" />}
+            {onDone && (
+              <button
+                type="button"
+                onClick={onDone}
+                className={
+                  state.parsed
+                    ? "rounded-full border border-ink-15 px-5 py-2.5 text-[0.85rem] font-medium transition-colors hover:border-ink"
+                    : "rounded-full bg-ink px-5 py-2.5 text-[0.85rem] font-medium text-paper transition-opacity hover:opacity-90"
+                }
+              >
+                Done
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setState({ phase: "idle" })}
+              className="text-[0.85rem] text-ink-30 underline underline-offset-4 hover:text-ink"
+            >
+              Upload a different file
+            </button>
+          </div>
         </div>
       )}
     </div>

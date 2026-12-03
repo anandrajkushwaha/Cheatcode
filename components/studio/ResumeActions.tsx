@@ -90,7 +90,7 @@ export function ResumeActions({
           detail="Read in your browser, scored, and used to fill every template. PDF, DOCX or TXT."
           onClose={() => setOpen(null)}
         >
-          <ResumeUpload hasExisting={hasDocument} />
+          <ResumeUpload hasExisting={hasDocument} onDone={() => setOpen(null)} />
         </Dialog>
       )}
 
@@ -277,17 +277,26 @@ function Dialog({
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
-    // Locking the body would take the scrollbar away and shift the page
-    // behind, so it is left alone — this dialog is short enough that a page
-    // scrolling underneath it is not a problem.
-    return () => document.removeEventListener("keydown", onKey);
+    // The upload result (score, checks, parsed profile) is taller than a
+    // phone screen, so the page behind must not scroll instead of the sheet.
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-ink/30 p-0 sm:items-center sm:p-6"
-      onClick={onClose}
-    >
+    // The scrolling box and the flex box are two elements on purpose. With
+    // one element (flex + items-end + overflow-y-auto), a sheet taller than
+    // the screen overflowed upwards and its top — the close button, the score
+    // and "Fix it" — could not be scrolled to on a phone; people were stuck at
+    // the bottom of the upload result. min-h-full on the inner box keeps the
+    // sheet at the bottom when it is short and lets it scroll from its top
+    // when it is long.
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-ink/30" onClick={onClose}>
+      <div className="flex min-h-full items-end justify-center sm:items-center sm:p-6">
       <div
         role="dialog"
         aria-modal="true"
@@ -315,6 +324,7 @@ function Dialog({
         </div>
 
         <div className="mt-6">{children}</div>
+      </div>
       </div>
     </div>
   );
